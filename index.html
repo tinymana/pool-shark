@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pool Shark: bet your clout</title>
+<meta name="claude:search" content="Website and playable game for Pool Shark, a browser pool game by Tiny Mana Studios. Bet clout on eight-ball and nine-ball, beat hustlers across five halls, raise the stakes mid-match and climb the board. Dark neon pool hall key art in teal, red and brass, with the halls, the rivals, how it works and dev notes. Press Play to open the game.">
+<meta name="description" content="A free browser pool game about hustling for reputation. Bet your clout, beat thirteen rivals, become the Pool Shark.">
+<meta property="og:title" content="Pool Shark"><meta property="og:description" content="Bet your clout."><meta property="og:image" content="art/title.jpg">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#040b0b">
+<link rel="icon" href="art/icon.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="hero">
+  <h1><img src="art/logo.webp" alt="Pool Shark"></h1>
+  <div><a class="play" href="play.html">Play free</a><p>In your browser, on desktop or phone. No sign-up.</p></div>
+</header>
+
+<main>
+<section class="lead">
+  <h2>In this city, the only money is what people say about you.</h2>
+  <p>You start with 100 clout and a bent house cue. Put some of it on the rail, win the rack, and walk out a bit more famous. Do that until there is nobody left to beat.</p>
+</section>
+
+<section class="shots">
+  <figure><img src="art/shot-table.jpg" alt="Lining up a shot from above in a match" loading="lazy"><figcaption><h3>A table that plays true</h3><p>Draw, follow, side spin and throw all do what they should. Hits are solved at the instant they happen, so a thin cut is really a thin cut.</p></figcaption></figure>
+  <figure><img src="art/shot-raise.jpg" alt="A rival raises the stake in the middle of a match" loading="lazy"><figcaption><h3>Raise when you smell blood</h3><p>On your turn you can double what is on the rail. They match it or fold and hand you the pot. Then the next raise is theirs.</p></figcaption></figure>
+  <figure><img src="art/shot-low.jpg" alt="Looking down the cue at table height" loading="lazy"><figcaption><h3>Get down on the shot</h3><p>Drop to table height and look along the cue, with the whole room watching you do it.</p></figcaption></figure>
+</section>
+
+<section class="hustle">
+  <div><h2>Beat them and they pay less. Lose, and they get cocky.</h2>
+  <p>Every rival remembers. Take their clout and the odds shrink. Drop one on purpose and they start offering more. When to stop pretending is up to you.</p>
+  <p>Bank shots, combos, kicks and long runs earn clout from the crowd whether you win or not.</p></div>
+</section>
+
+<section class="halls"><h2>Five halls, each deeper than the last</h2><ol id="halls"></ol></section>
+<section class="crew"><h2>The regulars</h2><div id="crew"></div></section>
+
+<section class="notes"><h2>Dev notes</h2>
+  <article><time datetime="2026-12-23">December 23, 2026</time><h3>First break</h3>
+  <p>The first playable version. Eight-ball and nine-ball, five halls, thirteen rivals, five cues, a solo run-the-rack mode and two players on one screen.</p>
+  <p>The hardest bit was the break. Solving hits one at a time sent all the energy into the two corner balls and left the rest sitting there. Now a packed rack is squeezed as one, and it bursts the way it should.</p></article>
+</section>
+</main>
+
+<footer><a class="play" href="play.html">Rack them up</a><p>Pool Shark is made by Tiny Mana Studios. Clout is not money: it can't be bought, sold or cashed out.</p></footer>
+
+<script type="module">
+import { HALLS, RIVALS } from './js/career.js';
+const fmt = (n) => n.toLocaleString('en-US'), hex = (n) => '#' + n.toString(16).padStart(6, '0');
+document.getElementById('halls').innerHTML = HALLS.map((h) => `<li style="--cloth:${hex(h.cloth)};--glow:${hex(h.glow)}"><h3>${h.name}</h3><p>${h.where}</p><b>${h.gate ? `Opens at ${fmt(h.gate)} clout` : 'Open to anyone'}</b><span>Bets ${fmt(h.min)} to ${fmt(h.max)}</span></li>`).join('');
+document.getElementById('crew').innerHTML = Object.values(RIVALS).filter((r) => r.name).map((r) => `<figure><img src="art/face-${r.face}.jpg" alt="" loading="lazy"><figcaption><h3>${r.name}</h3><p>“${r.line}”</p></figcaption></figure>`).join('');
+</script>
+</body>
+</html>
