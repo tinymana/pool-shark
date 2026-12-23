@@ -321,7 +321,7 @@ $('#spin').onclick = () => {
 /* ---------- the clock ---------- */
 let last = performance.now();
 function tick(now) {
-  requestAnimationFrame(tick); const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  requestAnimationFrame(tick); const dt = Math.min(0.12, (now - last) / 1000); last = now;
   if (!M || !view) return;
   if (M.phase === 'aim' && pop.hidden) {
     const d = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0);
