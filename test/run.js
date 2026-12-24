@@ -1,5 +1,7 @@
 // Plays shots and whole matches without a screen. Run with: npm test
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { RIVALS, LEADS, newCareer, placeBet, settle } from '../js/career.js';
 import { R, L, W, POCKETS, makeBall, play, rng, step, strike, DT } from '../js/physics.js';
 import { newGame, judge, targets } from '../js/rules.js';
 import { thinkNow } from '../js/ai.js';
@@ -47,6 +49,17 @@ check('eight-ball: early eight loses, scratch gives ball in hand', () => {
   g = newGame('eight', 0, rng(1)); g.isBreak = false; g.legal = targets(g); g.balls[0].on = false;
   const r = judge(g, [{ type: 'ball', a: 0, b: 1, t: 0 }, { type: 'pot', a: 0, p: 0, t: 1 }]);
   assert.equal(r.foul, 'Scratch'); assert.equal(g.hand, 'anywhere'); assert.equal(g.turn, 1); assert(g.balls[0].on);
+});
+
+check('every rival quote has words and a recording', () => {
+  const faces = Object.entries(RIVALS).flatMap(([id, r]) => (id === 'boss' ? Object.keys(LEADS) : [r.face]).map((f) => [f, r]));
+  for (const [f, r] of faces) for (const k of ['line', 'raise', 'win', 'lose', 'call', 'fold']) {
+    assert(r[k], `${f} has no ${k} text`); assert(existsSync(new URL(`../audio/voice/${f}-${k}.mp3`, import.meta.url)), `missing audio ${f}-${k}`);
+  }
+});
+check('career score counts winnings and never drops', () => {
+  const s = newCareer('him'); placeBet(s, 50); settle(s, 'seat', true); assert.equal(s.earned, 50); assert.equal(s.clout, 150);
+  placeBet(s, 50); settle(s, 'seat', false); assert.equal(s.earned, 50); assert.equal(s.clout, 100);
 });
 
 export function match(kind, minds, seed) {
