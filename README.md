@@ -14,6 +14,10 @@ Bet your clout. Become the best pool shark in the city. A browser game by Tiny M
 | `js/career.js` | **Halls, rivals, odds, cues and quotes. Tune the game here.** |
 | `js/table.js` | The 3D table, cameras and aim lines |
 | `js/main.js` | Screens, controls and match flow |
-| `js/sound.js` | All sounds, made in code |
+| `js/sound.js` | Table sounds made in code, plus voices and music |
+| `audio/voice/` | Rival lines, named `<face>-<line, raise, win, lose, call or fold>.mp3` |
+| `audio/lounge.mp3` | The music loop. Its loop length is set at the top of `js/sound.js` |
+
+Voices and music were made with ElevenLabs. If you change a quote in `career.js`, re-record its line.
 
 `vendor/three.js` is three.js 0.188 (MIT), trimmed to the parts used. Fonts are Barlow and Barlow Condensed (OFL).

@@ -3,7 +3,7 @@ import { R, L, W, DT, HEAD_X, MAX_SPEED, POCKETS, step, strike, trace, freeSpot 
 import { newGame, judge, targets, isStripe, groupOf } from './rules.js';
 import { think, chances } from './ai.js';
 import { TableView, ballColor } from './table.js';
-import { sfx, wake, isMuted, setMuted } from './sound.js';
+import { sfx, wake, isMuted, setMuted, musicOn, setMusic, mix, speak, hush } from './sound.js';
 import * as C from './career.js';
 
 const $ = (q, el = document) => el.querySelector(q), ui = $('#ui'), pop = $('#pop'), hud = $('#hud'), fmt = C.fmt;
@@ -15,13 +15,13 @@ const touchy = matchMedia('(hover: none)').matches;
 
 /* ---------- screens ---------- */
 function title() {
-  M = null; hud.hidden = true; pop.hidden = true;
-  ui.innerHTML = `<section class="title"><img class="mark" src="art/logo.webp" alt="Pool Shark">
+  M = null; hush(); mix(0.3); hud.hidden = true; pop.hidden = true;
+  ui.innerHTML = `<section class="title">${C.best().score ? `<p class="best">Best career: <b class="num">${fmt(C.best().score)}</b> earned by ${C.best().name}</p>` : ''}<img class="mark" src="art/logo.webp" alt="Pool Shark">
     <nav><button class="btn teal" id="go">${save ? 'Back to the tables' : 'Start hustling'}</button>
     <button class="btn line" id="two">Two players</button>${save ? '<button class="btn line" id="fresh">New shark</button>' : ''}<a class="btn line" href="index.html">Website</a></nav></section>`;
   $('#go').onclick = () => { wake(); save ? city() : pick(); };
   $('#two').onclick = () => { wake(); twoUp(); };
-  if (save) $('#fresh').onclick = () => ask('Start over?', 'Your clout, titles and cues will be gone for good.', [['Start over', 'red', pick], ['Keep playing', 'line', closePop]]);
+  if (save) $('#fresh').onclick = () => ask('Start over?', 'Your clout, titles and cues will be gone for good. Your best career score stays on the title screen.', [['Start over', 'red', pick], ['Keep playing', 'line', closePop]]);
 }
 function pick() {
   closePop();
@@ -34,24 +34,26 @@ function city(h = save.hall) {
   const place = C.board(save).findIndex((p) => p.you) + 1;
   document.documentElement.style.setProperty('--glow', '#' + hall.glow.toString(16).padStart(6, '0'));
   ui.innerHTML = `<section class="city"><div class="bar"><button id="home" aria-label="Title screen"><img src="art/logo.webp" alt="Pool Shark"></button>
-      <div class="you"><b class="num">${fmt(save.clout)} clout</b><span>${C.rankOf(save)}, number ${place} in the city</span></div></div>
+      <div class="you"><b class="num">${fmt(save.clout)} clout</b><span>${C.rankOf(save)}, number ${place} in the city</span><span class="score">Career score <b class="num">${fmt(save.earned)}</b></span></div></div>
     <div class="hall"><div class="halls">${C.HALLS.map((k, i) => `<button data-h="${i}" aria-pressed="${i === h}" class="${C.lockOf(save, i) ? 'shut' : ''} ${save.titles.includes(k.id) ? 'won' : ''}">${k.name}</button>`).join('')}</div>
       <header><h1>${hall.name}</h1><p>${hall.where}. Bets ${fmt(hall.min)} to ${fmt(hall.max)}.</p></header>
       ${lock ? `<p class="shutmsg">${lock}</p>` : `<div class="crew ${hall.crew.length < 2 ? 'solo' : ''}">${hall.crew.map((id) => {
         const r = C.rival(save, id), dry = C.maxBet(save, hall, r) < hall.min, why = save.clout < hall.min ? `Needs ${hall.min} clout to sit down` : 'Cleaned out. Back in a few matches.';
         return `<button class="foe" data-r="${id}" ${dry ? 'disabled' : ''} style="background-image:url(${face(r.face)})">${hall.title === id ? `<span class="tag">${save.titles.includes(hall.id) ? 'Beaten for the title' : 'House title'}</span>` : ''}
           <h3>${r.name}</h3><p>${r.game === 'eight' ? 'Eight-ball' : 'Nine-ball'}${r.race > 1 ? `, first to ${r.race}` : ''}. ${dry ? why : `Pays <em>${r.pays.toFixed(2)} to 1</em>`}</p>${r.w + r.l ? `<p>You ${r.w}, them ${r.l}</p>` : ''}</button>`; }).join('')}</div>`}
-      <div class="more"><button id="solo">${broke ? 'Flat broke? Run the rack for clout' : 'Run the rack solo'}</button><button id="cues">Cue: ${C.cueOf(save).name}</button><button id="how">How to play</button><button id="mute">${isMuted() ? 'Sound off' : 'Sound on'}</button></div></div>
+      <div class="more"><button id="solo">${broke ? 'Flat broke? Run the rack for clout' : 'Run the rack solo'}</button><button id="cues">Cue: ${C.cueOf(save).name}</button><button id="how">How to play</button><button id="mute">${isMuted() ? 'Sound off' : 'Sound on'}</button><button id="band">${musicOn() ? 'Music on' : 'Music off'}</button></div></div>
     <aside class="side"><h2>The Board</h2><ol>${C.board(save).map((p, i) => `<li class="${p.you ? 'you' : ''}"><i>${i + 1}</i><img src="${face(p.face)}" alt=""><span>${p.name}</span><i class="num">${fmt(p.clout)}</i></li>`).join('')}</ol></aside></section>`;
   $('#home').onclick = title;
   ui.querySelectorAll('[data-h]').forEach((b) => { b.onclick = () => city(+b.dataset.h); });
   ui.querySelectorAll('[data-r]').forEach((b) => { b.onclick = () => betting(b.dataset.r); });
   $('#solo').onclick = soloRun; $('#cues').onclick = cueRack; $('#how').onclick = how;
   $('#mute').onclick = (e) => { setMuted(!isMuted()); e.target.textContent = isMuted() ? 'Sound off' : 'Sound on'; };
+  $('#band').onclick = (e) => { wake(); setMusic(!musicOn()); e.target.textContent = musicOn() ? 'Music on' : 'Music off'; };
+  mix(0.3);
   if (save.walked) { delete save.walked; C.save(save); ask('You walked out', 'You left in the middle of a match. The clout you had on the rail stayed there.', [['Fair enough', '', closePop]]); }
 }
 function show(html) { pop.innerHTML = `<div class="card" role="dialog">${html}</div>`; pop.hidden = false; const b = $('.btn', pop); b?.focus({ preventScroll: true }); }
-function closePop() { pop.hidden = true; pop.innerHTML = ''; }
+function closePop() { pop.hidden = true; pop.innerHTML = ''; hush(); }
 function ask(h, p, acts, extra = '') {
   show(`<h2>${h}</h2><p class="quote">${p}</p>${extra}<div class="acts">${acts.map(([t, c], i) => `<button class="btn ${c}" data-i="${i}">${t}</button>`).join('')}</div>`);
   pop.querySelectorAll('[data-i]').forEach((b) => { b.onclick = () => acts[+b.dataset.i][2](); });
@@ -65,6 +67,7 @@ function betting(id) {
     <input type="range" id="range" min="${lo}" max="${hi}" value="${bet}" aria-label="Your bet">
     <div class="presets">${[['Table minimum', lo], ['A quarter', save.clout / 4], ['Half', save.clout / 2], [hi === save.clout ? 'Everything' : 'Table limit', hi]].map(([t, n]) => `<button data-n="${Math.max(lo, Math.min(hi, Math.floor(n)))}">${t}</button>`).join('')}</div>
     <div class="acts"><button class="btn teal" id="up">Put it up</button><button class="btn line" id="no">Not tonight</button></div>`);
+  wake(); speak(r.face, 'line');
   const range = $('#range'), paint = () => { bet = +range.value; $('#amt').textContent = fmt(bet); $('#pay').textContent = `clout to win ${fmt(bet * r.pays)}`; range.style.setProperty('--p', `${hi > lo ? (bet - lo) / (hi - lo) * 100 : 100}%`); };
   range.oninput = paint; paint();
   pop.querySelectorAll('[data-n]').forEach((b) => { b.onclick = () => { range.value = b.dataset.n; sfx.chips(); paint(); }; });
@@ -83,6 +86,7 @@ function how() {
     <li><b>Spin:</b> tap the white ball at the bottom left. Low draws the cue ball back, high follows through, the sides bend it off cushions.</li>
     <li><b>Raise:</b> on your turn, double the stake. They match it or fold and hand you the pot. Then it is their turn to raise.</li>
     <li><b>Show off:</b> banks, combos, kicks and long runs earn clout from the crowd, win or lose.</li>
+    <li><b>Career score:</b> every bit of clout you ever earn, added up. Losing a bet never lowers it.</li>
     <li><b>Hustle:</b> beat someone and they pay less next time. Lose to them and they get cocky and pay more.</li>
     </ul><div class="acts"><button class="btn" id="ok">Got it</button></div>`);
   $('#ok').onclick = closePop;
@@ -101,7 +105,7 @@ function start(o) {
   const f = o.two ? ['him', 'her'] : [me.face, o.rival?.face];
   view.setHall(o.hall); view.setCue(M.cue);
   [0, 1].forEach((i) => { const s = $('#seat' + i); s.hidden = !M.names[i]; if (M.names[i]) { $('img', s).src = face(f[i]); $('b', s).textContent = M.names[i]; } });
-  if (o.rival) talk(o.rival.line, 3200);
+  mix(0.16);
   newRack();
 }
 function newRack() {
@@ -141,7 +145,7 @@ async function turn() {
   shoot(s.speed);
 }
 async function rivalRaise() {
-  const m = M, to = m.stake * 2;
+  const m = M, to = m.stake * 2; speak(m.rival.face, 'raise');
   return new Promise((ok) => ask(`${m.rival.name} raises`, `“${m.rival.raise}”`, [
     [`Match it: ${fmt(to)}`, 'teal', () => { closePop(); C.placeBet(save, m.stake); m.stake = to; m.raiser = 1; m.raises++; sfx.chips(); paintHud(); ok(true); }],
     [`Fold and lose ${fmt(m.stake)}`, 'line', () => { closePop(); ok(false); finish(1, 'You folded'); }]],
@@ -151,8 +155,8 @@ function playerRaise() {
   const m = M; if (m.phase !== 'aim' || !canRaise()) return;
   const p = chances(m.g, 1), floor = 0.27 - m.rival.nerve * 0.14 + (Math.random() - 0.5) * 0.1;
   sfx.chips();
-  if (p < floor) { talk(['Too rich for me.', 'Not tonight.', 'Take it. Go on.'][Math.floor(Math.random() * 3)], 2500); finish(0, `${m.rival.name} folded`); return; }
-  C.placeBet(save, m.stake); m.stake *= 2; m.raiser = 0; m.raises++; say(`${fmt(m.stake)} on the rail`); talk(m.rival.nerve > 0.6 ? 'Thought you would never ask.' : 'Fine. Matched.', 2200); paintHud();
+  if (p < floor) { finish(0, `${m.rival.name} folded`, true); return; }
+  C.placeBet(save, m.stake); m.stake *= 2; m.raiser = 0; m.raises++; say(`${fmt(m.stake)} on the rail`); talk(m.rival.call, 2600); speak(m.rival.face, 'call'); paintHud();
 }
 const canRaise = () => M.rival && M.stake && !M.g.isBreak && M.raiser !== 0 && M.raises < 3 && save.clout >= M.stake && C.rival(save, M.rival.id).clout >= M.stake * 2 * M.rival.pays;
 
@@ -189,15 +193,17 @@ function rackOver(w, msg) {
   if (m.score[w] >= m.race) return finish(w, msg);
   m.breaker = w; say(`${m.names[w]} takes the rack`, `${m.score[0]} to ${m.score[1]}${msg ? `. ${msg}.` : ''}`); later(1900, newRack);
 }
-function finish(w, msg = '') {
+function finish(w, msg = '', folded = false) {
   const m = M; m.phase = 'over'; view.showAim(null); $('#power').classList.add('off');
   if (m.two) return ask(`${m.names[w]} wins`, msg, [['Again', 'teal', () => start({ kind: m.kind, race: 1, two: true, hall: m.hall, stake: 0 })], ['Done', 'line', title]]);
   const r = C.settle(save, m.rival.id, w === 0), won = w === 0; won ? sfx.win() : sfx.lose();
   const rows = [[won ? 'Your stake back' : 'Left on the rail', won ? r.stake : -r.stake], ...(won ? [['Winnings', r.gain]] : []), ...(m.crowd ? [['From the crowd', m.crowd]] : [])];
   const head = r.crowned ? 'You are the Pool Shark' : r.title ? `${r.title} is yours` : won ? 'You took them' : save.clout < 10 ? 'Cleaned out' : 'They took you';
-  later(m.phase && msg.includes('fold') ? 900 : 500, () => {
-    ask(head, `${msg ? msg + '. ' : ''}“${won ? C.rival(save, m.rival.id).lose : m.rival.win}”`, [[r.crowned ? 'Take a bow' : 'Back to the city', 'teal', () => city()], ...(C.maxBet(save, m.hall, C.rival(save, m.rival.id)) >= m.hall.min ? [['Run it back', 'line', () => { city(); betting(m.rival.id); }]] : [])],
-      `<p class="big num ${won ? '' : 'bad'}">${won ? '+' : '−'}${fmt(won ? r.gain : r.stake)}</p><table>${rows.map(([a, b]) => `<tr><td>${a}</td><td class="num">${b > 0 ? '+' : '−'}${fmt(Math.abs(b))}</td></tr>`).join('')}<tr><td>Your clout</td><td class="num">${fmt(save.clout)}</td></tr></table>${r.cue ? `<p style="margin-top:14px">New cue: <b>${r.cue.name}</b>. It sees ${Math.round(r.cue.aim * 100)} cm down the line.</p>` : ''}`);
+  const quote = folded ? 'fold' : won ? 'lose' : 'win';
+  later(700, () => {
+    setTimeout(() => { if (M === m) speak(m.rival.face, quote); }, 500);
+    ask(head, `${msg ? msg + '. ' : ''}“${m.rival[quote]}”`, [[r.crowned ? 'Take a bow' : 'Back to the city', 'teal', () => city()], ...(C.maxBet(save, m.hall, C.rival(save, m.rival.id)) >= m.hall.min ? [['Run it back', 'line', () => { city(); betting(m.rival.id); }]] : [])],
+      `<p class="big num ${won ? '' : 'bad'}">${won ? '+' : '−'}${fmt(won ? r.gain : r.stake)}</p><table>${rows.map(([a, b]) => `<tr><td>${a}</td><td class="num">${b > 0 ? '+' : '−'}${fmt(Math.abs(b))}</td></tr>`).join('')}<tr><td>Your clout</td><td class="num">${fmt(save.clout)}</td></tr><tr><td>Career score</td><td class="num">${fmt(save.earned)}</td></tr></table>${r.cue ? `<p style="margin-top:14px">New cue: <b>${r.cue.name}</b>. It sees ${Math.round(r.cue.aim * 100)} cm down the line.</p>` : ''}`);
   });
 }
 const soloPay = (n) => n * (n + 1) / 2;

@@ -1,8 +1,32 @@
-// Every sound is made on the spot, so there are no audio files to load.
-let ac = null, out = null, noise = null, muted = false;
+// Table sounds are made on the spot. Rival voices and the lounge music are recordings in audio/.
+let ac = null, out = null, noise = null, muted = false, band = null, duck = null, talking = null, music = true, level = 0.3;
+const LOOP = { from: 0.25, len: 39.99401 };   // seconds: the seamless part of audio/lounge.mp3
 try { muted = localStorage.getItem('pool-shark-muted') === '1'; } catch { /* fine */ }
 export const isMuted = () => muted;
 export function setMuted(m) { muted = m; if (out) out.gain.value = m ? 0 : 0.8; try { localStorage.setItem('pool-shark-muted', m ? '1' : '0'); } catch { /* fine */ } }
+
+try { music = localStorage.getItem('pool-shark-music') !== '0'; } catch { /* fine */ }
+export const musicOn = () => music;
+export function setMusic(on) { music = on; mix(level); try { localStorage.setItem('pool-shark-music', on ? '1' : '0'); } catch { /* fine */ } }
+// How loud the band plays: fuller around town, further back during a match
+export function mix(v) { level = v; if (band) band.gain.setTargetAtTime(music ? v : 0, ac.currentTime, 0.6); }
+
+const clips = new Map();
+const clip = (url) => { if (!clips.has(url)) clips.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch(() => { clips.delete(url); return null; })); return clips.get(url); };
+async function startBand() {
+  band = ac.createGain(); band.gain.value = 0; duck = ac.createGain(); band.connect(duck).connect(out);
+  const b = await clip('audio/lounge.mp3'); if (!b) return;
+  const n = ac.createBufferSource(); n.buffer = b; n.loop = true; n.loopStart = LOOP.from; n.loopEnd = LOOP.from + LOOP.len; n.connect(band); n.start(0, LOOP.from); mix(level);
+}
+let turn = 0;
+export function hush() { turn++; if (talking) { try { talking.stop(); } catch { /* already done */ } talking = null; } if (duck) duck.gain.setTargetAtTime(1, ac.currentTime, 0.3); }
+export async function speak(who, line) {
+  if (!ac) return; hush(); const mine = turn;
+  const b = await clip(`audio/voice/${who}-${line}.mp3`); if (!b || mine !== turn) return;
+  const n = talking = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1.5; n.buffer = b; n.connect(g).connect(out);
+  duck.gain.setTargetAtTime(0.4, ac.currentTime, 0.08);
+  n.onended = () => { if (talking === n) hush(); }; n.start();
+}
 
 export function wake() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
@@ -15,6 +39,7 @@ export function wake() {
   const n = ac.createBufferSource(); n.buffer = noise; n.loop = true;
   const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 170;
   const g = ac.createGain(); g.gain.value = 0.05; n.connect(f).connect(g).connect(out); n.start();
+  startBand();
 }
 function burst(type, freq, q, vol, len, at = 0) {
   const t = ac.currentTime + at, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();

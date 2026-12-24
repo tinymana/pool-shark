@@ -31,6 +31,7 @@ a.btn{text-decoration:none;text-align:center}
 .title::after{content:"";position:absolute;inset:auto 0 0;height:36%;background:linear-gradient(transparent,#020606e0)}
 .title nav{position:relative;z-index:1;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 .title .mark{display:none}
+.title .best{position:relative;z-index:1;margin-bottom:14px;color:var(--bone);text-shadow:0 1px 6px #000}.title .best b{font:700 22px/1 var(--head);color:var(--brass)}
 @media (max-aspect-ratio:1/1){
   .title{background-image:url(art/hero.jpg);background-position:58% center}
   .title::before{content:"";position:absolute;inset:0 0 auto;height:46%;background:linear-gradient(#020606 35%,transparent)}
@@ -56,7 +57,7 @@ a.btn{text-decoration:none;text-align:center}
 .bar{grid-column:1/-1;display:flex;align-items:center;gap:20px;margin-bottom:14px}
 .bar img{height:64px}.bar .you{margin-left:auto;text-align:right;font-family:var(--head)}
 .bar .you b{display:block;font:italic 700 40px/1 var(--head);color:var(--brass)}
-.bar .you span{color:var(--dim);font-size:17px}
+.bar .you span{display:block;color:var(--dim);font-size:17px}.bar .score b{display:inline;font-size:20px;color:var(--bone)}
 .halls{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .halls button{flex:1 0 auto;font:italic 700 20px/1 var(--head);padding:13px 18px;background:#0a1a19cc;color:var(--dim);text-align:left}
 .halls button[aria-pressed=true]{background:var(--glow);color:#041010}
